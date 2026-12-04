@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { isPrivilegedUser } from '../lib/role-utils';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../redux/store';
 import {
   Button,
   Dropdown,
@@ -83,6 +85,7 @@ function SidebarComponent({
   const location = useLocation();
   const _isPrivileged = isPrivilegedUser();
   const agentHealth = useAgentHealth();
+  const workflowsEnabled = useSelector((state: RootState) => state.config.features?.temporal_support_enabled ?? false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingChat, setEditingChat] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -544,8 +547,8 @@ function SidebarComponent({
           </ul>
         )}
 
-        {/* Workflows section — visible to privileged roles only */}
-        {_isPrivileged && (
+        {/* Workflows section — gated by FEATURE_ENABLE_TEMPORAL_SUPPORT and privileged roles */}
+        {workflowsEnabled && _isPrivileged && (
           <>
             <div className="shrink-0 px-3 pt-3 pb-1.5">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Workflows</p>

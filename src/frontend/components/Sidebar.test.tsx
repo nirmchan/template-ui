@@ -1,10 +1,14 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../test-utils/render';
 import { Sidebar } from './Sidebar';
 import { isPrivilegedUser } from '../lib/role-utils';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
+import { createTestStore } from '../test-utils/createTestStore';
+import { setFeatures } from '../redux/slices/config';
 
 const mockNavigate = vi.fn();
 
@@ -309,6 +313,18 @@ describe('Sidebar — add chat to project', () => {
 });
 
 describe('Sidebar — workflow RBAC', () => {
+  const renderWithTemporal = (enabled: boolean) => {
+    const store = createTestStore();
+    store.dispatch(setFeatures({ temporal_support_enabled: enabled }));
+    return render(
+      <Provider store={store}>
+        <MemoryRouter>
+          <Sidebar {...sidebarProps} />
+        </MemoryRouter>
+      </Provider>,
+    );
+  };
+
   beforeEach(() => {
     mockNavigate.mockReset();
   });
@@ -316,9 +332,15 @@ describe('Sidebar — workflow RBAC', () => {
   it('hides Manage Workflows for non-privileged users', () => {
     vi.mocked(isPrivilegedUser).mockReturnValue(false);
 
-    renderWithProviders(
-      <Sidebar {...sidebarProps} />,
-    );
+    renderWithTemporal(true);
+
+    expect(screen.queryByText('Manage Workflows')).not.toBeInTheDocument();
+  });
+
+  it('hides Manage Workflows for privileged users when Temporal support is disabled', () => {
+    vi.mocked(isPrivilegedUser).mockReturnValue(true);
+
+    renderWithTemporal(false);
 
     expect(screen.queryByText('Manage Workflows')).not.toBeInTheDocument();
   });
@@ -326,9 +348,7 @@ describe('Sidebar — workflow RBAC', () => {
   it('shows Manage Workflows for privileged users', () => {
     vi.mocked(isPrivilegedUser).mockReturnValue(true);
 
-    renderWithProviders(
-      <Sidebar {...sidebarProps} />,
-    );
+    renderWithTemporal(true);
 
     expect(screen.getByText('Manage Workflows')).toBeInTheDocument();
   });
@@ -337,9 +357,7 @@ describe('Sidebar — workflow RBAC', () => {
     vi.mocked(isPrivilegedUser).mockReturnValue(true);
     const user = userEvent.setup();
 
-    renderWithProviders(
-      <Sidebar {...sidebarProps} />,
-    );
+    renderWithTemporal(true);
 
     await user.click(screen.getByText('Manage Workflows'));
     expect(mockNavigate).toHaveBeenCalledWith('/workflows');
