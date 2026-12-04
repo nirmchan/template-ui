@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@patternfly/react-core';
 import {
-  ArrowLeft, Workflow, Plus, Play, Pause, Trash2, RefreshCw, Clock,
-  ChevronDown, ChevronRight, CheckCircle2, XCircle, AlertCircle, Bell, Pencil,
+  ArrowLeft, Workflow, Plus, RefreshCw, Clock,
+  ChevronDown, ChevronRight, CheckCircle2, XCircle, AlertCircle, Bell,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -23,6 +23,7 @@ import {
   type NotificationConfig,
 } from '../services/workflows-api';
 import { formatDate, relativeTime } from '../utils/workflowTime';
+import { WorkflowActions } from '../components/WorkflowActions';
 
 function statusIcon(status: string) {
   const s = status.toLowerCase();
@@ -83,6 +84,14 @@ function WorkflowCard({ wf, onAction }: { wf: WorkflowSummary; onAction: () => v
     }
   };
 
+  // Card-level refresh: reload the workflow list (status, next/last run) and
+  // this card's runs, so users don't need to reload the page.
+  const refreshCard = async () => {
+    setActionError('');
+    onAction();
+    await refreshRuns();
+  };
+
   const failCount = runs.filter(r => statusLabel(r.status) === 'Failed').length;
 
   return (
@@ -127,29 +136,17 @@ function WorkflowCard({ wf, onAction }: { wf: WorkflowSummary; onAction: () => v
             </div>
           </div>
         </button>
-        <div className="flex items-center gap-0.5 shrink-0" role="group" aria-label="Workflow actions">
-          <Button variant="plain" size="sm" className="!p-1.5" aria-label="Run now" onClick={() => act(triggerWorkflow)}>
-            <Play className="w-3.5 h-3.5" />
-          </Button>
-          {wf.status === 'active' ? (
-            <Button variant="plain" size="sm" className="!p-1.5" aria-label="Pause" onClick={() => act(pauseWorkflow)}>
-              <Pause className="w-3.5 h-3.5" />
-            </Button>
-          ) : (
-            <Button variant="plain" size="sm" className="!p-1.5" aria-label="Resume" onClick={() => act(resumeWorkflow)}>
-              <Play className="w-3.5 h-3.5 text-green-400" />
-            </Button>
-          )}
-          <Button variant="plain" size="sm" className="!p-1.5" aria-label="Edit" onClick={() => setEditing(true)}>
-            <Pencil className="w-3.5 h-3.5" />
-          </Button>
-          <Button
-            variant="plain" size="sm" className="!p-1.5 hover:text-destructive" aria-label="Delete"
-            onClick={() => { if (confirm('Delete this workflow?')) act(deleteWorkflow); }}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
-        </div>
+        <WorkflowActions
+          name={wf.name}
+          paused={wf.status !== 'active'}
+          onRunNow={() => act(triggerWorkflow)}
+          onPause={() => act(pauseWorkflow)}
+          onResume={() => act(resumeWorkflow)}
+          onRefresh={refreshCard}
+          refreshing={loadingRuns}
+          onEdit={() => setEditing(true)}
+          onDelete={() => { if (confirm('Delete this workflow?')) act(deleteWorkflow); }}
+        />
       </div>
 
       {/* Action error banner */}
