@@ -22,25 +22,7 @@ import {
   type WorkflowQuota,
   type NotificationConfig,
 } from '../services/workflows-api';
-
-function formatDate(d?: string | null): string {
-  if (!d || d === 'None') return '--';
-  try { return new Date(d).toLocaleString(); } catch { return String(d); }
-}
-
-function relativeTime(d?: string | null): string {
-  if (!d || d === 'None') return '--';
-  try {
-    const diff = Date.now() - new Date(d).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    const days = Math.floor(hrs / 24);
-    return `${days}d ago`;
-  } catch { return String(d); }
-}
+import { formatDate, relativeTime } from '../utils/workflowTime';
 
 function statusIcon(status: string) {
   const s = status.toLowerCase();
@@ -141,7 +123,7 @@ function WorkflowCard({ wf, onAction }: { wf: WorkflowSummary; onAction: () => v
             )}
             <div className="flex gap-4">
               <span>Next: {formatDate(wf.next_run)}</span>
-              <span>Last: {wf.last_run ? relativeTime(wf.last_run) : '--'}</span>
+              <span>Last: {relativeTime(wf.last_run)}</span>
             </div>
           </div>
         </button>
